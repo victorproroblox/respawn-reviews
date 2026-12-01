@@ -43,10 +43,22 @@ const asegurarColumnasDestacado = async () => {
     }
 };
 
+// Categoría (género) del juego al momento de calificarlo: sirve para agrupar las reseñas por categoría
+const asegurarColumnaGenero = async () => {
+    const [columnas] = await pool.query(
+        `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'calificaciones' AND COLUMN_NAME = 'juego_genero'`
+    );
+    if (columnas.length === 0) {
+        await pool.query('ALTER TABLE calificaciones ADD COLUMN juego_genero VARCHAR(80) NULL');
+    }
+};
+
 const asegurarEsquema = async () => {
     try {
         await asegurarTablasReloj();
         await asegurarColumnasDestacado();
+        await asegurarColumnaGenero();
     } catch (error) {
         console.error('No se pudo actualizar el esquema de la base de datos:', error);
     }

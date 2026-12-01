@@ -30,25 +30,25 @@ export const DestacadoSemana = () => {
       </div>
 
       <div className={styles.card}>
-        <img
-          src={destacado.imagen_url}
-          alt={destacado.juego_nombre}
-          className={styles.gameImage}
-        />
+        <div className={styles.mediaContainer}>
+          {destacado.tipo_contenido === 'video' ? (
+            <video src={destacado.url_contenido} controls className={styles.media} />
+          ) : (
+            <img src={destacado.url_contenido} alt={destacado.descripcion || destacado.juego_nombre} className={styles.media} />
+          )}
+        </div>
 
-        <div className={styles.clipArea}>
-          <div className={styles.mediaContainer}>
-            {destacado.tipo_contenido === 'video' ? (
-              <video src={destacado.url_contenido} controls className={styles.media} />
-            ) : (
-              <img src={destacado.url_contenido} alt={destacado.descripcion} className={styles.media} />
-            )}
-          </div>
+        <aside className={styles.side}>
+          {destacado.imagen_url && (
+            <div className={styles.gameImageFrame}>
+              <img src={destacado.imagen_url} alt={destacado.juego_nombre} className={styles.gameImage} />
+            </div>
+          )}
 
           <div className={styles.info}>
             <Link to={`/game/${destacado.juego_api_id}`} className={styles.gameBadge}>
               {destacado.imagen_url ? (
-                <img src={destacado.imagen_url} alt={destacado.juego_nombre} className={styles.gameBadgeImage} />
+                <img src={destacado.imagen_url} alt="" className={styles.gameBadgeImage} />
               ) : (
                 <span className={styles.gameBadgeImageFallback}><Gamepad2 size={14} /></span>
               )}
@@ -62,7 +62,7 @@ export const DestacadoSemana = () => {
 
             {destacado.descripcion && <p className={styles.descripcion}>{destacado.descripcion}</p>}
           </div>
-        </div>
+        </aside>
       </div>
     </section>
   );

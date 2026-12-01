@@ -20,6 +20,7 @@ import { Terms } from './pages/Terms/Terms';
 import { Privacy } from './pages/Privacy/Privacy';
 import { Profile } from './pages/Profile/Profile';
 import { Rankings } from './pages/Rankings/Rankings';
+import { Resenas } from './pages/Resenas/Resenas';
 import styles from './App.module.css';
 
 // Carga diferida: Leaflet (usado solo aquí) pesa bastante, así que nadie más que entra a
@@ -59,6 +60,7 @@ const SiteRoutes = () => (
       <Route path="/terminos" element={<Terms />} />
       <Route path="/privacidad" element={<Privacy />} />
       <Route path="/rankings" element={<Rankings />} />
+      <Route path="/resenas" element={<Resenas />} />
       <Route
         path="/mapas"
         element={(

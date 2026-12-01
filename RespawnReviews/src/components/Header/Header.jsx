@@ -27,6 +27,7 @@ export const Header = () => {
 
   const navLinks = [
     { title: 'Juegos', path: '/games' },
+    { title: 'Reseñas', path: '/resenas' },
     { title: 'Rankings', path: '/rankings' },
     { title: 'Comunidad', path: '/community' },
     { title: 'Mapas', path: '/mapas' },

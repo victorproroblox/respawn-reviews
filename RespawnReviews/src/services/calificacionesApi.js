@@ -33,14 +33,25 @@ export const fetchMisCalificaciones = async (token) => {
 };
 
 // Crea o edita (upsert) la calificación del usuario autenticado para ese juego
-export const guardarCalificacion = async (juegoApiId, { puntuacion, comentario, juegoNombre }, token) => {
+export const guardarCalificacion = async (juegoApiId, { puntuacion, comentario, juegoNombre, juegoGenero }, token) => {
   let response;
   try {
     response = await fetch(`${API_URL}/calificaciones/${juegoApiId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ puntuacion, comentario, juegoNombre }),
+      body: JSON.stringify({ puntuacion, comentario, juegoNombre, juegoGenero }),
     });
+  } catch {
+    throw new Error('No se pudo conectar con el servidor. Intenta de nuevo más tarde.');
+  }
+  return parseErrorOrJson(response);
+};
+
+// Todas las reseñas recientes de la comunidad (cada una con su categoría), para la sección «Reseñas»
+export const fetchTodasCalificaciones = async () => {
+  let response;
+  try {
+    response = await fetch(`${API_URL}/calificaciones`);
   } catch {
     throw new Error('No se pudo conectar con el servidor. Intenta de nuevo más tarde.');
   }

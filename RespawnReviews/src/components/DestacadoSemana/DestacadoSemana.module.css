@@ -24,43 +24,25 @@
 
 .card {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: 300px; /* fija: un <video> como hijo puede inflar una fila "auto" mucho más allá del contenedor */
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 1.5rem;
   padding: 1.25rem;
-  overflow: hidden; /* red de seguridad: nada se sale de la tarjeta pase lo que pase */
+  align-items: start;
+  overflow: hidden;
   border-radius: var(--radius-lg);
   border: 1px solid rgba(250, 204, 21, 0.3);
   background: linear-gradient(135deg, rgba(250, 204, 21, 0.06), rgba(139, 92, 246, 0.06));
 }
 
-.gameImage {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: var(--radius-md);
-}
-
-.clipArea {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-
+/* El clip siempre en 16:9: ni se estira ni deja huecos, sea cual sea el archivo */
 .mediaContainer {
   position: relative;
-  flex: 1;
-  min-height: 0;
+  aspect-ratio: 16 / 9;
   border-radius: var(--radius-md);
   overflow: hidden;
-  background: var(--bg-primary);
+  background: #000;
 }
 
-/* position:absolute a propósito: así el <video>/<img> no participa para nada en el cálculo
-   de tamaño del contenedor (esa era la causa real del desborde) — solo llena la caja fija. */
 .media {
   position: absolute;
   inset: 0;
@@ -69,11 +51,31 @@
   object-fit: cover;
 }
 
-.info {
-  flex-shrink: 0;
+.side {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.gameImageFrame {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-primary);
+}
+
+.gameImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
 }
 
 .gameBadge {
@@ -135,23 +137,8 @@
   overflow: hidden;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 860px) {
   .card {
     grid-template-columns: 1fr;
-    grid-template-rows: none;
-  }
-
-  .clipArea {
-    height: auto;
-  }
-
-  .mediaContainer {
-    position: relative;
-    flex: none;
-    aspect-ratio: 16 / 9;
-  }
-
-  .gameImage {
-    height: 160px;
   }
 }

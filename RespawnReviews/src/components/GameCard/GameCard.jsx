@@ -21,7 +21,7 @@ export const GameCard = ({ game, isGotySeason }) => {
           <h3 className={styles.title}>{game.title}</h3>
           <div className={styles.details}>
             <span>{game.year}</span>
-            {game.genres && <span>• {game.genres[0]}</span>}
+            {game.genres?.[0] && <span>· {game.genres[0]}</span>}
           </div>
           
           {isGotySeason && (

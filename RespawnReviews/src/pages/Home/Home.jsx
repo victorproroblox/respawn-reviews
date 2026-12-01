@@ -6,10 +6,11 @@ import { ContactForm } from '../../components/ContactForm/ContactForm';
 import { TopJuegosChart } from '../../components/TopJuegosChart/TopJuegosChart';
 import { DestacadoSemana } from '../../components/DestacadoSemana/DestacadoSemana';
 import { GotyNominacion } from '../../components/GotyNominacion/GotyNominacion';
+import { GotyBanner } from '../../components/GotyBanner/GotyBanner';
 import { fetchEstadoEventos } from '../../services/eventosApi';
 import { MAPAS } from '../Mapas/mapasConfig';
 import {
-  Zap, Trophy, Award, Mail, Gamepad2, Star, Camera, ArrowRight, Map, Loader2,
+  Zap, Trophy, Mail, Gamepad2, Star, Camera, ArrowRight, Map, Loader2,
 } from 'lucide-react';
 import styles from './Home.module.css';
 
@@ -38,8 +39,8 @@ const featureCards = [
     icon: <Star size={32} />,
     title: 'Deja tu huella',
     text: 'Califica con medias estrellas y escribe reseñas que ayuden a otros gamers a decidir.',
-    cta: 'Explorar Juegos',
-    to: '/games',
+    cta: 'Ver reseñas',
+    to: '/resenas',
     className: 'cardCyan',
   },
 ];
@@ -62,13 +63,8 @@ export const Home = () => {
   return (
     <div className={`${styles.home} ${isWeekend ? styles.weekendTheme : ''}`}>
 
-      {/* HEADER DE TEMPORADA GOTY (Práctica 7) */}
-      {isGotySeason && (
-        <div className={styles.gotyBanner}>
-          <Award size={24} color="#facc15" />
-          <span>¡La <strong>Temporada de Premios GOTY</strong> ha comenzado! Nomina a tus favoritos más abajo.</span>
-        </div>
-      )}
+      {/* Banner GOTY: lleva a la página oficial donde se vota por el Juego del Año */}
+      <GotyBanner />
 
       {/* SECCIÓN HERO DINÁMICA */}
       <section className={styles.hero}>

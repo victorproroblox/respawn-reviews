@@ -1,9 +1,12 @@
 // src/components/PostForm/PostForm.jsx
-import { useRef, useState } from 'react';
-import { ImagePlus, X, AlertCircle } from 'lucide-react';
+import { Suspense, lazy, useRef, useState } from 'react';
+import { ImagePlus, X, AlertCircle, Scissors } from 'lucide-react';
 import { Button } from '../Button/Button';
 import { GamePicker } from '../GamePicker/GamePicker';
 import styles from './PostForm.module.css';
+
+// Editor de video (recorte): se carga solo cuando alguien elige un video
+const VideoEditor = lazy(() => import('../VideoEditor/VideoEditor').then((m) => ({ default: m.VideoEditor })));
 
 const MAX_FILE_SIZE_MB = 80; // debe coincidir con el límite del backend (uploadMiddleware.js)
 
@@ -17,13 +20,40 @@ export const PostForm = ({ onSubmit, juegoFijo = null }) => {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [progreso, setProgreso] = useState(0);
+  const [videoPorEditar, setVideoPorEditar] = useState(null); // video que está en el editor
+  const [videoOriginal, setVideoOriginal] = useState(null); // el archivo sin recortar, por si quiere editar otra vez
   const fileInputRef = useRef(null);
 
   const limpiarArchivo = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setArchivo(null);
     setPreviewUrl(null);
+    setVideoOriginal(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  // Deja el archivo (ya recortado o tal cual) listo para publicar
+  const aceptarArchivo = (file) => {
+    if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+      setError(`El archivo no puede pesar más de ${MAX_FILE_SIZE_MB}MB. Recórtalo para que sea más corto.`);
+      return false;
+    }
+    setError(null);
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setArchivo(file);
+    setPreviewUrl(URL.createObjectURL(file));
+    return true;
+  };
+
+  const handleEditorListo = (resultado) => {
+    const original = videoPorEditar;
+    setVideoPorEditar(null);
+    if (aceptarArchivo(resultado)) setVideoOriginal(original);
+  };
+
+  const handleEditorCancelado = () => {
+    setVideoPorEditar(null);
+    if (!archivo && fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleFileChange = (e) => {
@@ -37,15 +67,19 @@ export const PostForm = ({ onSubmit, juegoFijo = null }) => {
       setError('Solo se permiten archivos de imagen o video.');
       return;
     }
+    // Los videos pasan primero por el editor (recortar) y no tienen límite de peso hasta después de editarlos
+    if (esVideo) {
+      setError(null);
+      setVideoPorEditar(file);
+      return;
+    }
+
     if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
       setError(`El archivo no puede pesar más de ${MAX_FILE_SIZE_MB}MB.`);
       return;
     }
 
-    setError(null);
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setArchivo(file);
-    setPreviewUrl(URL.createObjectURL(file));
+    aceptarArchivo(file);
   };
 
   const handleSubmit = async (e) => {
@@ -82,6 +116,12 @@ export const PostForm = ({ onSubmit, juegoFijo = null }) => {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
+      {videoPorEditar && (
+        <Suspense fallback={null}>
+          <VideoEditor file={videoPorEditar} onCancel={handleEditorCancelado} onConfirm={handleEditorListo} />
+        </Suspense>
+      )}
+
       {error && (
         <div className={styles.formError}>
           <AlertCircle size={18} />
@@ -106,11 +146,17 @@ export const PostForm = ({ onSubmit, juegoFijo = null }) => {
           <button type="button" className={styles.removePreview} onClick={limpiarArchivo} aria-label="Quitar archivo">
             <X size={16} />
           </button>
+          {archivo.type.startsWith('video/') && (
+            <button type="button" className={styles.editVideo} onClick={() => setVideoPorEditar(videoOriginal || archivo)}>
+              <Scissors size={14} /> Editar video
+            </button>
+          )}
         </div>
       ) : (
         <label className={styles.dropzone}>
           <ImagePlus size={28} />
           <span>Selecciona una imagen o un video</span>
+          <small className={styles.dropHint}>Los videos se pueden recortar antes de subirlos</small>
           <input
             ref={fileInputRef}
             type="file"

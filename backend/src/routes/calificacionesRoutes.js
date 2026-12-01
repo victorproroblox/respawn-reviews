@@ -4,9 +4,13 @@ const router = express.Router();
 const {
     guardarCalificacion,
     listarCalificacionesPorJuego,
-    listarMisCalificaciones
+    listarMisCalificaciones,
+    listarTodasCalificaciones
 } = require('../controllers/calificacionesController');
 const { verificarToken } = require('../middlewares/authMiddleware');
+
+// Pública: todas las reseñas recientes (con su categoría), para la sección «Reseñas»
+router.get('/', listarTodasCalificaciones);
 
 // Pública: cualquiera puede ver las calificaciones de un juego
 router.get('/juego/:juegoApiId', listarCalificacionesPorJuego);

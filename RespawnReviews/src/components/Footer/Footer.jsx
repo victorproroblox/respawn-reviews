@@ -28,6 +28,7 @@ export const Footer = () => {
         <div className={styles.linksGroup}>
           <h3>Plataforma</h3>
           <Link to="/games">Juegos</Link>
+          <Link to="/resenas">Reseñas</Link>
           <Link to="/community">Comunidad</Link>
         </div>
 

@@ -71,7 +71,7 @@ export const GameDetails = () => {
     try {
       const data = await guardarCalificacion(
         id,
-        { puntuacion, comentario, juegoNombre: game?.name },
+        { puntuacion, comentario, juegoNombre: game?.name, juegoGenero: game?.genres?.[0]?.name },
         token
       );
 
