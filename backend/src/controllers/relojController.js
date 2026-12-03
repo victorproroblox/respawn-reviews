@@ -25,6 +25,12 @@ const asegurarTabla = async () => {
     tablaLista = true;
 };
 
+// ¿Este token es de un reloj que el usuario ya desvinculó? (token emitido antes de la desvinculación)
+const tokenRevocado = async (req) => {
+    const [filas] = await pool.query('SELECT revocado_ts FROM reloj_enlace WHERE usuario_id = ?', [req.user.id]);
+    return filas.length > 0 && Number(filas[0].revocado_ts) > Number(req.user.iat || 0);
+};
+
 const generarCodigo = () => {
     const bytes = crypto.randomBytes(6);
     return Array.from(bytes, (b) => ALFABETO[b % ALFABETO.length]).join('');
@@ -81,6 +87,13 @@ const vincularReloj = async (req, res) => {
         if (resultado.affectedRows === 0) {
             return res.status(404).json({ error: 'Código inválido o vencido. Revisa el código que muestra el reloj.' });
         }
+
+        // Queda marcado como vinculado para que "Mi Perfil" lo muestre de inmediato
+        await pool.query(
+            `INSERT INTO reloj_enlace (usuario_id, activo) VALUES (?, 1)
+             ON DUPLICATE KEY UPDATE activo = 1, vinculado_en = CURRENT_TIMESTAMP`,
+            [req.user.id]
+        );
 
         res.json({ message: '¡Reloj vinculado! En unos segundos verá tu cuenta.' });
     } catch (error) {
@@ -144,6 +157,7 @@ const detalleDePuntos = (fila) => {
 // --- 2. Todo lo que muestra el reloj ---
 const estadoReloj = async (req, res) => {
     try {
+        if (await tokenRevocado(req)) return res.status(401).json({ error: 'Este reloj fue desvinculado.' });
         const [usuarios] = await pool.query('SELECT nombre, puntos FROM usuarios WHERE id = ?', [req.user.id]);
         if (usuarios.length === 0) return res.status(404).json({ error: 'Usuario no encontrado.' });
         const { nombre, puntos } = usuarios[0];
@@ -262,6 +276,7 @@ const estadoReloj = async (req, res) => {
 const registrarFcm = async (req, res) => {
     try {
         await asegurarTabla();
+        if (await tokenRevocado(req)) return res.status(401).json({ error: 'Este reloj fue desvinculado.' });
         const fcmToken = String(req.body.fcmToken || '').trim();
         if (fcmToken.length < 20 || fcmToken.length > 512) {
             return res.status(400).json({ error: 'Token de notificaciones inválido.' });
@@ -278,4 +293,38 @@ const registrarFcm = async (req, res) => {
     }
 };
 
-module.exports = { iniciarVinculacion, vincularReloj, estadoVinculacion, estadoReloj, registrarFcm };
+// --- 4. ¿Tiene el usuario un reloj vinculado? (lo consulta "Mi Perfil") ---
+const miReloj = async (req, res) => {
+    try {
+        await asegurarTabla();
+        const [enlace] = await pool.query('SELECT activo, vinculado_en FROM reloj_enlace WHERE usuario_id = ?', [req.user.id]);
+        const [disp] = await pool.query('SELECT COUNT(*) AS total FROM reloj_dispositivos WHERE usuario_id = ?', [req.user.id]);
+        const conPush = Number(disp?.[0]?.total || 0) > 0;
+        const vinculado = conPush || (enlace.length > 0 && Number(enlace[0].activo) === 1);
+        res.json({ vinculado, vinculadoEn: vinculado && enlace.length > 0 ? enlace[0].vinculado_en : null });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error interno del servidor al consultar el reloj.' });
+    }
+};
+
+// --- 5. Desvincular: la usa la web (Mi Perfil) y el botón "Desvincular reloj" del propio reloj ---
+const desvincularReloj = async (req, res) => {
+    try {
+        await asegurarTabla();
+        const ahora = Math.floor(Date.now() / 1000);
+        await pool.query('DELETE FROM reloj_dispositivos WHERE usuario_id = ?', [req.user.id]); // ya no recibe push
+        await pool.query('DELETE FROM reloj_vinculaciones WHERE usuario_id = ?', [req.user.id]); // códigos pendientes
+        await pool.query(
+            `INSERT INTO reloj_enlace (usuario_id, activo, revocado_ts) VALUES (?, 0, ?)
+             ON DUPLICATE KEY UPDATE activo = 0, revocado_ts = VALUES(revocado_ts)`,
+            [req.user.id, ahora]
+        ); // el token de 60 días que tenía el reloj deja de funcionar
+        res.json({ message: 'Reloj desvinculado.' });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ error: 'Error interno del servidor al desvincular el reloj.' });
+    }
+};
+
+module.exports = { iniciarVinculacion, vincularReloj, estadoVinculacion, estadoReloj, registrarFcm, miReloj, desvincularReloj };

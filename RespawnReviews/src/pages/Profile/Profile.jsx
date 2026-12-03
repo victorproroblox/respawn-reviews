@@ -1,12 +1,12 @@
 // src/pages/Profile/Profile.jsx
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, Mail, Calendar, Trophy, Star, Image as ImageIcon, Loader2, Watch } from 'lucide-react';
+import { Camera, Mail, Calendar, Trophy, Star, Image as ImageIcon, Loader2, Watch, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { meRequest } from '../../services/authApi';
 import { fetchMisCalificaciones } from '../../services/calificacionesApi';
 import { fetchMisPublicaciones } from '../../services/postsApi';
-import { vincularReloj } from '../../services/relojApi';
+import { vincularReloj, fetchMiReloj, desvincularReloj } from '../../services/relojApi';
 import { Avatar } from '../../components/Avatar/Avatar';
 import { StarRating } from '../../components/StarRating/StarRating';
 import styles from './Profile.module.css';
@@ -32,6 +32,25 @@ export const Profile = () => {
   const [vinculando, setVinculando] = useState(false);
   const [mensajeReloj, setMensajeReloj] = useState(null); // { ok: boolean, texto: string }
 
+  const [relojVinculado, setRelojVinculado] = useState(null); // null = consultando
+  const [confirmandoQuitar, setConfirmandoQuitar] = useState(false);
+  const [quitando, setQuitando] = useState(false);
+
+  const handleDesvincularReloj = async () => {
+    setMensajeReloj(null);
+    setQuitando(true);
+    try {
+      await desvincularReloj(token);
+      setRelojVinculado(false);
+      setConfirmandoQuitar(false);
+      setMensajeReloj({ ok: true, texto: 'Reloj desvinculado. Puedes vincular otro cuando quieras.' });
+    } catch (err) {
+      setMensajeReloj({ ok: false, texto: err.message });
+    } finally {
+      setQuitando(false);
+    }
+  };
+
   const handleVincularReloj = async (e) => {
     e.preventDefault();
     setMensajeReloj(null);
@@ -40,6 +59,7 @@ export const Profile = () => {
       const data = await vincularReloj(codigoReloj, token);
       setMensajeReloj({ ok: true, texto: data.message });
       setCodigoReloj('');
+      setRelojVinculado(true);
     } catch (err) {
       setMensajeReloj({ ok: false, texto: err.message });
     } finally {
@@ -49,6 +69,10 @@ export const Profile = () => {
 
   useEffect(() => {
     meRequest(token).then(setPerfil).catch(() => {});
+
+    fetchMiReloj(token)
+      .then((d) => setRelojVinculado(d.vinculado))
+      .catch(() => setRelojVinculado(false));
 
     fetchMisCalificaciones(token)
       .then((d) => setCalificaciones(d.calificaciones))
@@ -113,25 +137,57 @@ export const Profile = () => {
 
       {/* Smartwatch */}
       <section className={styles.section}>
-        <h2><Watch size={20} color="var(--accent-cyan)" /> Vincular mi reloj</h2>
-        <p className={styles.emptyText}>
-          Abre RespawnReviews en tu reloj Wear OS: te mostrará un código de 6 caracteres. Escríbelo aquí para ver tus
-          puntos, avisos y el destacado de la semana en el reloj.
-        </p>
-        <form className={styles.watchForm} onSubmit={handleVincularReloj}>
-          <input
-            className={styles.watchInput}
-            value={codigoReloj}
-            onChange={(e) => setCodigoReloj(e.target.value.toUpperCase())}
-            placeholder="Código del reloj"
-            maxLength={7}
-            autoComplete="off"
-            aria-label="Código del reloj"
-          />
-          <button type="submit" className={styles.watchBtn} disabled={vinculando || codigoReloj.trim().length < 6}>
-            {vinculando ? <Loader2 size={16} className={styles.spinner} /> : 'Vincular'}
-          </button>
-        </form>
+        <h2><Watch size={20} color="var(--accent-cyan)" /> {relojVinculado ? 'Mi reloj' : 'Vincular mi reloj'}</h2>
+        {relojVinculado === null ? (
+          <div className={styles.loadingState}><Loader2 className={styles.spinner} size={24} /></div>
+        ) : relojVinculado ? (
+          <>
+            <p className={styles.watchLinked}>
+              <CheckCircle2 size={18} /> Reloj vinculado a tu cuenta
+            </p>
+            <p className={styles.emptyText}>
+              Tu reloj Wear OS muestra tus puntos, tu lugar en el Ranking, tus avisos y el destacado de la semana.
+              Si lo desvinculas, dejará de recibir datos y avisos.
+            </p>
+            {confirmandoQuitar ? (
+              <div className={styles.watchForm}>
+                <button type="button" className={styles.watchDanger} onClick={handleDesvincularReloj} disabled={quitando}>
+                  {quitando ? <Loader2 size={16} className={styles.spinner} /> : 'Sí, desvincular'}
+                </button>
+                <button type="button" className={styles.watchGhost} onClick={() => setConfirmandoQuitar(false)} disabled={quitando}>
+                  Cancelar
+                </button>
+              </div>
+            ) : (
+              <div className={styles.watchForm}>
+                <button type="button" className={styles.watchDanger} onClick={() => setConfirmandoQuitar(true)}>
+                  Desvincular reloj
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <p className={styles.emptyText}>
+              Abre RespawnReviews en tu reloj Wear OS: te mostrará un código de 6 caracteres. Escríbelo aquí para ver tus
+              puntos, avisos y el destacado de la semana en el reloj.
+            </p>
+            <form className={styles.watchForm} onSubmit={handleVincularReloj}>
+              <input
+                className={styles.watchInput}
+                value={codigoReloj}
+                onChange={(e) => setCodigoReloj(e.target.value.toUpperCase())}
+                placeholder="Código del reloj"
+                maxLength={7}
+                autoComplete="off"
+                aria-label="Código del reloj"
+              />
+              <button type="submit" className={styles.watchBtn} disabled={vinculando || codigoReloj.trim().length < 6}>
+                {vinculando ? <Loader2 size={16} className={styles.spinner} /> : 'Vincular'}
+              </button>
+            </form>
+          </>
+        )}
         {mensajeReloj && (
           <p className={mensajeReloj.ok ? styles.watchOk : styles.errorText}>{mensajeReloj.texto}</p>
         )}

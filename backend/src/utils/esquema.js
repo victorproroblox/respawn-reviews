@@ -16,6 +16,17 @@ const asegurarTablasReloj = async () => {
             CONSTRAINT fk_reloj_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
         )
     `);
+    // Estado de vinculación por usuario: permite mostrarlo en la web y desvincular (revocar el token del reloj).
+    // revocado_ts = segundo (Unix) a partir del cual los tokens del reloj emitidos ANTES dejan de valer.
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS reloj_enlace (
+            usuario_id INT PRIMARY KEY,
+            activo TINYINT(1) NOT NULL DEFAULT 1,
+            vinculado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            revocado_ts BIGINT NOT NULL DEFAULT 0,
+            CONSTRAINT fk_reloj_enlace_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+        )
+    `);
     // Un registro por reloj para enviarle notificaciones push (token de Firebase Cloud Messaging)
     await pool.query(`
         CREATE TABLE IF NOT EXISTS reloj_dispositivos (
